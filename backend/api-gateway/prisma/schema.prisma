@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  GUEST
+  USER
+  HOSPITAL_ADMIN
+  PLATFORM_ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum ServiceCategory {
+  TEST
+  SCAN
+  DIAGNOSIS
+  SURGERY
+  CONSULTATION
+  HEALTH_PACKAGE
+  VACCINATION
+  EMERGENCY
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  phone        String?
+  name         String
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings Booking[]
+  reviews  Review[]
+}
+
+model Hospital {
+  id                    String   @id @default(uuid())
+  name                  String
+  slug                  String   @unique
+  type                  String
+  address               String
+  phone                 String
+  lat                   Float
+  lng                   Float
+  googlePlaceId         String?
+  googleRating          Float?
+  photoUrl              String?
+  isVerified            Boolean  @default(false)
+  emergency             Boolean  @default(false)
+  open24x7              Boolean  @default(false)
+  wheelchairAccessible  Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  services   HospitalService[]
+  doctors    Doctor[]
+  equipment  HospitalEquipment[]
+  facilities HospitalFacility[]
+  insurance  HospitalInsurance[]
+  reviews    Review[]
+}
+
+model HealthcareService {
+  id                 String          @id @default(uuid())
+  name               String
+  normalizedName     String          @unique
+  category           ServiceCategory
+  synonyms           String[]
+  requiredDepartment String
+  requiredEquipment  String[]
+  description        String?
+  createdAt          DateTime        @default(now())
+
+  hospitals HospitalService[]
+}
+
+model HospitalService {
+  id          String   @id @default(uuid())
+  hospitalId  String
+  serviceId   String
+  price       Decimal  @db.Decimal(12, 2)
+  currency    String   @default("USD")
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hospital Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  service  HealthcareService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  slots    AppointmentSlot[]
+  bookings Booking[]
+
+  @@unique([hospitalId, serviceId])
+  @@index([serviceId, price])
+}
+
+model AppointmentSlot {
+  id                String   @id @default(uuid())
+  hospitalServiceId String
+  startsAt          DateTime
+  endsAt            DateTime
+  capacity          Int      @default(1)
+  bookedCount       Int      @default(0)
+  isActive          Boolean  @default(true)
+
+  hospitalService HospitalService @relation(fields: [hospitalServiceId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+
+  @@index([hospitalServiceId, startsAt])
+}
+
+model Booking {
+  id                String        @id @default(uuid())
+  userId            String
+  hospitalServiceId String
+  slotId            String
+  status            BookingStatus @default(CONFIRMED)
+  confirmationCode  String        @unique
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user            User            @relation(fields: [userId], references: [id])
+  hospitalService HospitalService @relation(fields: [hospitalServiceId], references: [id])
+  slot            AppointmentSlot @relation(fields: [slotId], references: [id])
+}
+
+model Doctor {
+  id          String @id @default(uuid())
+  hospitalId  String
+  name        String
+  department  String
+  specialty   String
+  experience  Int
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+}
+
+model Equipment {
+  id   String @id @default(uuid())
+  name String @unique
+
+  hospitals HospitalEquipment[]
+}
+
+model HospitalEquipment {
+  hospitalId  String
+  equipmentId String
+
+  hospital  Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@id([hospitalId, equipmentId])
+}
+
+model Facility {
+  id   String @id @default(uuid())
+  name String @unique
+
+  hospitals HospitalFacility[]
+}
+
+model HospitalFacility {
+  hospitalId String
+  facilityId String
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([hospitalId, facilityId])
+}
+
+model InsuranceProvider {
+  id   String @id @default(uuid())
+  name String @unique
+
+  hospitals HospitalInsurance[]
+}
+
+model HospitalInsurance {
+  hospitalId  String
+  insuranceId String
+
+  hospital  Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  insurance InsuranceProvider @relation(fields: [insuranceId], references: [id], onDelete: Cascade)
+
+  @@id([hospitalId, insuranceId])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  userId     String
+  hospitalId String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId, rating])
+}
+

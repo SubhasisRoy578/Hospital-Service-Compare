@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "rootDir": ".",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src/server.ts",
+    "src/app.ts",
+    "src/config/**/*.ts",
+    "src/controllers/**/*.ts",
+    "src/database/**/*.ts",
+    "src/middlewares/**/*.ts",
+    "src/models/**/*.ts",
+    "src/repositories/**/*.ts",
+    "src/routes/**/*.ts",
+    "src/services/**/*.ts",
+    "src/types/**/*.ts",
+    "src/utils/**/*.ts",
+    "src/validators/**/*.ts",
+    "prisma/seed.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}
+
