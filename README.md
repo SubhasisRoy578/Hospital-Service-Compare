@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Hospital Service Compare
 
 This is your hospital service comparison project.
@@ -98,3 +99,6 @@ Before launch:
 - Add real email and SMS accounts.
 - Get a security review.
 - Get a legal privacy review.
+=======
+# Hospital-Service-Compare
+>>>>>>> 2936bd614b994f88b2ec239501d28ba4b521b578
